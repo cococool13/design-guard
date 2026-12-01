@@ -352,6 +352,11 @@ else
   fi
 fi
 
+expect_fail "lorem ipsum copy" "$fixtures/bad-lorem" "Lorem ipsum"
+expect_fail "placeholder image url" "$fixtures/bad-placeholder-img" "Placeholder image URLs"
+expect_fail "purple indigo gradient" "$fixtures/bad-purple-gradient" "purple/indigo gradient"
+expect_pass "clean ui copy assets gradient" "$fixtures/good-clean-ui"
+
 # Missing directory is a tool error, not a taste failure.
 set +e
 out=$("$shell" "$guard" "$fixtures/does-not-exist" 2>&1)

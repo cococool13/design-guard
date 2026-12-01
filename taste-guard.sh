@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# taste-guard.sh — fail CI when shipped code uses Lucide, Inter, or Geist.
+# taste-guard.sh — fail CI when shipped code violates hard taste bans
+# (Lucide, Inter, Geist, tightly tracked Instrument Serif, Lorem ipsum,
+# placeholder image URLs, or default purple/indigo Tailwind gradients).
 # Lockfiles, dependency folders, license texts, and agent folders are skipped.
 # build/, out/, docs/, and skills/ are skipped only at the repo root.
 # Per-repo exceptions: .taste-allow (gitignore globs, plus "pattern:" regex lines).
@@ -338,6 +340,9 @@ MSG_TW='Inter/Geist in a Tailwind font is banned.'
 MSG_SWIFT='Inter/Geist in SwiftUI is banned. Use SF Pro or SF Mono.'
 MSG_MANIFEST='Inter/Geist in a package manifest is banned.'
 MSG_FONT='Inter/Geist is banned.'
+MSG_LOREM='Placeholder Lorem ipsum copy is banned. Use real product copy.'
+MSG_PLACEHOLDER_IMG='Placeholder image URLs are banned. Use real project assets.'
+MSG_PURPLE_GRAD='Default purple/indigo gradient is banned. Use an intentional surface or accent.'
 
 search "$MSG_PKG" "@fontsource(?:-variable)?/(?:inter|geist)(?:-mono)?"
 # from/import/require, with or without a call paren or space:
@@ -397,6 +402,19 @@ check_instrument_serif_kern() {
     --glob '*.ts' --glob '*.tsx' --glob '*.js' --glob '*.jsx' --glob '*.mjs' --glob '*.cjs' . || true)
 }
 check_instrument_serif_kern
+
+# Placeholder copy, placeholder image URLs, and default AI-slop purple gradients.
+search "$MSG_LOREM" "(?i)\\blorem[[:space:]]+ipsum\\b|\\bdolor[[:space:]]+sit[[:space:]]+amet\\b" \
+  --glob '*.tsx' --glob '*.jsx' --glob '*.ts' --glob '*.js' --glob '*.mjs' --glob '*.cjs' \
+  --glob '*.vue' --glob '*.svelte' --glob '*.astro' --glob '*.html' --glob '*.htm' \
+  --glob '*.swift' --glob '*.json'
+search "$MSG_PLACEHOLDER_IMG" "(?i)https?://(?:via\\.placeholder\\.com|placehold\\.co|picsum\\.photos|dummyimage\\.com)\\b" \
+  --glob '*.tsx' --glob '*.jsx' --glob '*.ts' --glob '*.js' --glob '*.mjs' --glob '*.cjs' \
+  --glob '*.vue' --glob '*.svelte' --glob '*.astro' --glob '*.html' --glob '*.htm' \
+  --glob '*.css' --glob '*.scss' --glob '*.swift' --glob '*.json'
+search "$MSG_PURPLE_GRAD" "\\bfrom-(?:purple|violet|indigo)-[0-9]{2,3}[^\"'\`]*\\bto-(?:purple|violet|indigo|fuchsia|pink)-[0-9]{2,3}\\b|\\bto-(?:purple|violet|indigo)-[0-9]{2,3}[^\"'\`]*\\bfrom-(?:purple|violet|indigo|fuchsia|pink)-[0-9]{2,3}\\b" \
+  --glob '*.tsx' --glob '*.jsx' --glob '*.ts' --glob '*.js' --glob '*.vue' --glob '*.svelte' \
+  --glob '*.astro' --glob '*.html' --glob '*.htm' --glob '*.css' --glob '*.scss'
 
 if [[ "$FAIL" -ne 0 ]]; then
   printf 'taste-guard: %s banned hit(s)\n' "$HITS" >&2
