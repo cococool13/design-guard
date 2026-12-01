@@ -25,6 +25,9 @@ taste:
 - SwiftUI `.custom("Inter...")` or `.custom("Geist...")`
 - bundled font files named `Inter*` or `Geist*` (`InterVariable.woff2`, `GeistMono-Regular.otf`)
 - Instrument Serif paired with negative `letter-spacing` / `tracking-tighter` (don't use it as a tightly tracked hero face)
+- `Lorem ipsum` / `dolor sit amet` placeholder copy in shipped source files
+- Placeholder image URLs (`via.placeholder.com`, `placehold.co`, `picsum.photos`, `dummyimage.com`)
+- Default purple/violet/indigo Tailwind gradients (`from-purple-* to-indigo-*`, etc.)
 
 Hits are GitHub annotations: `::error file=path,line=N::`.
 
