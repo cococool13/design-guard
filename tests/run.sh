@@ -357,6 +357,66 @@ expect_fail "placeholder image url" "$fixtures/bad-placeholder-img" "Placeholder
 expect_fail "purple indigo gradient" "$fixtures/bad-purple-gradient" "purple/indigo gradient"
 expect_pass "clean ui copy assets gradient" "$fixtures/good-clean-ui"
 
+# Regression: filenames containing ':' are parsed cleanly via NUL-delimited rg output.
+colon=$(mktemp -d)
+mkdir -p "$colon/src"
+printf 'body { font-family: "Inter", sans-serif; }\n' > "$colon/src/foo:bar.css"
+expect_fail "filename with colon" "$colon" "file=src/foo:bar.css,line=1::"
+rm -rf "$colon"
+
+# Regression: .taste-allow pattern: also suppresses Instrument Serif kern hits.
+inst_allow=$(mktemp -d)
+printf 'pattern: Instrument Serif\n' > "$inst_allow/.taste-allow"
+printf '.hero { font-family: "Instrument Serif", serif; letter-spacing: -0.04em; }\n' > "$inst_allow/hero.css"
+expect_pass "taste-allow pattern suppresses instrument serif" "$inst_allow"
+rm -rf "$inst_allow"
+
+# Regression: trailing-slash dir/ allow entry skips directory only, not a bare file.
+dironly=$(mktemp -d)
+mkdir -p "$dironly/brand"
+printf 'brand/\n' > "$dironly/.taste-allow"
+printf 'body { font-family: "Inter", sans-serif; }\n' > "$dironly/brand/ok.css"
+printf 'import "lucide-react";\n' > "$dironly/brand-file"
+mkdir -p "$dironly/sub"
+printf 'import "lucide-react";\n' > "$dironly/sub/brand"
+expect_fail "dir-only allow skips dir not bare file" "$dironly" "file=sub/brand,line=1::" "file=brand/ok.css"
+rm -rf "$dironly"
+
+# Regression: symmetric purple/indigo gradients (from-pink/fuchsia to-purple/indigo).
+symgrad=$(mktemp -d)
+printf '<div className="bg-gradient-to-r from-pink-500 to-purple-600" />\n' > "$symgrad/a.tsx"
+printf '<div className="bg-gradient-to-r from-fuchsia-500 to-indigo-600" />\n' > "$symgrad/b.tsx"
+expect_fail "symmetric purple gradient pink->purple" "$symgrad" "file=a.tsx,line=1::"
+expect_fail "symmetric purple gradient fuchsia->indigo" "$symgrad" "file=b.tsx,line=1::"
+rm -rf "$symgrad"
+
+# Regression: distinct violation categories on the same line are both reported.
+multicat=$(mktemp -d)
+printf 'import { X } from "lucide-react"; const f = "Inter";\n' > "$multicat/app.tsx"
+run_guard "$multicat"
+if [[ "$status" -eq 1 ]] && grep -q 'Lucide is banned' <<<"$out" && grep -q 'Inter/Geist is banned' <<<"$out"; then
+  ok "multi-category hits on same line"
+else
+  bad "multi-category hits on same line" "$out"
+fi
+rm -rf "$multicat"
+
+# Regression: rsms.me/inter CDN, UIFont/NSFont in Swift, and extra placeholder image hosts.
+extra=$(mktemp -d)
+printf '<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />\n' > "$extra/index.html"
+printf 'let f = UIFont(name: "Inter", size: 16)\n' > "$extra/Theme.swift"
+printf '<img src="https://placekitten.com/400/300" />\n' > "$extra/Card.tsx"
+run_guard "$extra"
+if [[ "$status" -eq 1 ]] \
+  && grep -q 'file=index.html,line=1::.*webfont' <<<"$out" \
+  && grep -q 'file=Theme.swift,line=1::.*SwiftUI' <<<"$out" \
+  && grep -q 'file=Card.tsx,line=1::.*Placeholder image URLs' <<<"$out"; then
+  ok "rsms.me CDN, UIFont, and placekitten"
+else
+  bad "rsms.me CDN, UIFont, and placekitten" "$out"
+fi
+rm -rf "$extra"
+
 # Missing directory is a tool error, not a taste failure.
 set +e
 out=$("$shell" "$guard" "$fixtures/does-not-exist" 2>&1)
