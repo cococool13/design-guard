@@ -1,19 +1,20 @@
 # design-guard
 
-A check that fails when shipped code uses Lucide, Inter, or Geist. Repos run it locally through `just check`, which calls `.ci/bin/ci-taste v1`.
+A check that fails when shipped code uses Lucide, Inter, or Geist. Repos run it locally through CI v2 (`ci taste v1` in `ci.toml` or `ci check`).
 
 Use Phosphor on the web and SF Symbols in Swift. SF Symbols stay on Apple platforms. For type, use a Fontshare face (or SF Pro and SF Mono on Apple), not Inter or Geist.
 
 ## Wire it in
 
-The check runs locally, through `just check`. In a repo with the shared CI kit (`.ci/`), add a `taste` recipe to the `justfile` and list it in `check`:
+The check runs locally through `ci taste v1`. Add a `taste` stage to `ci.toml`:
 
-```just
-taste:
-    .ci/bin/ci-taste v1
+```toml
+[[pre_stages]]
+name = "taste"
+cmd = "ci taste v1"
 ```
 
-`ci-taste` exports the `v1` tag of this repo (from `~/Projects/Design Guard`, or `$DESIGN_GUARD`) and runs `taste-guard.sh` on the files git would commit. Callers pin `v1`, so a merge here reaches them only when that tag moves.
+`ci taste` exports the `v1` tag of this repo (from `~/src/design-guard`, or `$DESIGN_GUARD`) and runs `taste-guard.sh` on the files git would commit. Callers pin `v1`, so a merge here reaches them only when that tag moves.
 
 ## What it scans
 
@@ -54,7 +55,7 @@ Inside a repo that does run the check, put a `.taste-allow` file at the repo roo
 
 ## Impeccable
 
-The vendored detector runs in report-only mode. Run it locally from the design-guard repo with `node scripts/impeccable-report.mjs <dir>`. It prints a markdown report. Findings never fail a check. `just check` in other repos doesn't run it. Don't install the detector as a user-level hook.
+The vendored detector runs in report-only mode. Run it locally from the design-guard repo with `node scripts/impeccable-report.mjs <dir>`. It prints a markdown report. Findings never fail a check. `ci check` in other repos doesn't run it. Don't install the detector as a user-level hook.
 
 The entry point is `vendor/impeccable-detector/detect-antipatterns.mjs` (`--json`). It scans source files and skips `vendor/`, `.design-guard`, and `node_modules`. `cli/main.mjs` imports `vendor/lib/impeccable-config.mjs` (Apache-2.0, same skill). It installs no packages. It doesn't use Puppeteer or run URL scans.
 
