@@ -141,7 +141,28 @@ else
   bad "missing 'Inter' or Inter, hit" "$out"
 fi
 expect_pass "docs" "$fixtures/ok-docs"
-expect_pass "ignored paths" "$fixtures/ok-ignored"
+# Each fixture below sits on a path the guard must skip. Tools that clear .build, node_modules or
+# DerivedData delete some of them, and "ignored paths" then passes with nothing left to ignore.
+missing=""
+for f in \
+  .agents/skills/impeccable/note.js .build/app.css .cache/app.css .claude/Inter.ttf \
+  .claude/settings.json .cursor/rules/fonts.mdc .design-guard/taste-note.js .next/app.css \
+  .nuxt/app.css .output/app.css .svelte-kit/app.css .turbo/app.css .vercel/app.css Cargo.lock \
+  DerivedData/app.css OFL.txt Package.resolved apps/web/package-lock.json build/app.css bun.lock \
+  coverage/app.css dist/app.css licenses/Inter-OFL.txt node_modules/lucide-react/package.json \
+  npm-shrinkwrap.json out/app.css package-lock.json pnpm-lock.yaml skills/impeccable/detector.js \
+  src/ok.css storybook-static/app.css target/app.css yarn.lock
+do
+  if [[ ! -f "$fixtures/ok-ignored/$f" ]]; then
+    missing="${missing} ${f}"
+  fi
+done
+if [[ -n "$missing" ]]; then
+  bad "ignored paths fixtures missing:${missing}" "restore: git checkout -- tests/fixtures/ok-ignored/"
+else
+  ok "ignored paths fixtures present"
+  expect_pass "ignored paths" "$fixtures/ok-ignored"
+fi
 expect_pass "taste-allow glob and pattern" "$fixtures/ok-allow"
 expect_fail "taste-allow leaves other files" "$fixtures/bad-allow-rest" "src/app.css" "brand/"
 
